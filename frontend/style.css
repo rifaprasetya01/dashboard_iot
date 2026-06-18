@@ -1,0 +1,295 @@
+/* 
+ * CSS Variable Definitions
+ * Theme: Modern Minimalist (Dark & Gold)
+ */
+:root {
+    --bg-primary: #121212;
+    --card-bg: #1A1A1A;
+    --card-border: rgba(255, 255, 255, 0.05);
+    
+    --gold-primary: #D4AF37;
+    --gold-hover: #E5C158;
+    --alert-crimson: #C82A2A;
+    
+    --text-main: #FFFFFF;
+    --text-muted: #A0A0A0;
+    
+    --font-text: 'Inter', sans-serif;
+    --font-heading: 'Montserrat', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    background-color: var(--bg-primary);
+    color: var(--text-main);
+    font-family: var(--font-text);
+    min-height: 100vh;
+    /* overflow-x: hidden; */
+    width: 100%;
+}
+
+/* =========================================================
+   1. BASE STYLES (MOBILE FIRST)
+   ========================================================= */
+.dashboard-container {
+    padding: 15px;
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+/* Header */
+.header {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
+    padding: 20px 15px;
+    background: transparent;
+    border-bottom: 1px solid var(--card-border);
+    margin-bottom: 25px;
+}
+
+.logo h1 { 
+    font-family: var(--font-heading); 
+    font-size: 1.4rem; 
+    letter-spacing: 3px; 
+    font-weight: 600; 
+    color: var(--text-main); 
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+}
+.logo span { 
+    color: var(--gold-primary); 
+}
+
+.controls {
+    width: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn {
+    width: 100%;
+    padding: 12px 20px; 
+    border: 1px solid var(--card-border); 
+    border-radius: 4px; 
+    font-family: var(--font-text);
+    font-size: 0.85rem;
+    font-weight: 500; 
+    cursor: pointer; 
+    transition: all 0.3s ease; 
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+}
+
+.btn-primary { 
+    background: var(--gold-primary); 
+    color: #000;
+    border-color: var(--gold-primary); 
+}
+.btn-primary:hover { background: var(--gold-hover); }
+.btn-secondary { background: transparent; color: var(--text-muted); }
+.btn-secondary:hover { color: var(--text-main); border-color: var(--text-muted); }
+.btn-alert { background: transparent; color: var(--alert-crimson); border-color: var(--alert-crimson); }
+.btn-alert:hover { background: var(--alert-crimson); color: #fff; }
+
+.status-indicator { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--text-muted); margin-top: 5px; text-transform: uppercase; letter-spacing: 1px; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; }
+.status-dot.disconnected { background: #555; }
+.status-dot.connected { background: var(--gold-primary); }
+
+/* Layout Grid */
+.grid-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+}
+
+/* Minimalist Panels */
+.glass-panel {
+    background: var(--card-bg); 
+    border: 1px solid var(--card-border);
+    border-radius: 8px; 
+    padding: 25px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.card-title { 
+    font-family: var(--font-text);
+    font-size: 0.8rem; 
+    color: var(--text-muted); 
+    text-transform: uppercase; 
+    letter-spacing: 2px; 
+    margin-bottom: 20px; 
+    font-weight: 500; 
+}
+
+/* Action Zone */
+.action-zone {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    /* width: 100%;
+    overflow: hidden; */
+}
+.rep-card { text-align: center; }
+.rep-value-container { margin: 15px 0; }
+.rep-value { 
+    font-family: var(--font-heading); 
+    font-size: 5rem; 
+    font-weight: 300; 
+    line-height: 1; 
+    color: var(--text-main); 
+}
+.pace-info { color: var(--text-muted); font-size: 0.9rem; font-weight: 300; }
+
+
+/* Posture Card */
+.posture-card { 
+    text-align: center;
+     transition: border-color 0.4s ease; 
+    }
+.posture-timer-container { position: relative; width: 10
+    0px; height: 100px; margin:
+     0 auto 15px auto;
+      display: flex; justify-content: center;
+       align-items: center; }
+.progress-ring__bg { stroke: var(--card-border); fill: transparent; }
+.progress-ring__circle { stroke: var(--text-main); fill: transparent; stroke-dasharray: 314; stroke-dashoffset: 314; transition: stroke-dashoffset 0.1s linear, stroke 0.4s ease; transform: rotate(-90deg); transform-origin: 50% 50%; stroke-linecap: round; }
+#postureIcon { position: absolute; display: flex; justify-content: center; align-items: center; z-index: 2; }
+#postureText { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 400; color: var(--text-muted); transition: color 0.4s ease; letter-spacing: 1px;}
+
+.posture-card.warning { border-color: var(--alert-crimson); }
+.posture-card.warning .progress-ring__circle { stroke: var(--alert-crimson); }
+.posture-card.warning #postureText { color: var(--alert-crimson); font-weight: 600; }
+.posture-details { display: flex; justify-content: space-around; color: var(--text-muted); font-size: 0.9rem; margin-top: 15px; font-weight: 300; }
+.posture-details span { font-weight: 500; color: var(--text-main); }
+
+/* Analysis Zone */
+.analysis-zone {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    overflow: hidden;
+}
+.hr-metrics-grid { display: grid; grid-template-columns: 1fr; gap: 15px; } 
+
+.bpm-card { text-align: center; }
+.bpm-value-container { display: flex; align-items: baseline; justify-content:center; gap:8px; }
+
+.bpm-value { font-family: var(--font-heading);
+    font-size: 3.5rem; font-weight:300; color: var(--text-main); }
+.bpm-unit { font-size: 0.9rem; color: var(--text-muted); font-weight: 300; }
+
+.zone-card, .cal-card { text-align: center; display: flex; flex-direction: column; justify-content: space-between; }
+.zone-display { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 400; color: var(--gold-primary); margin-top: 5px; }
+
+.cal-value-container { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+.cal-value { font-family: var(--font-heading); font-size: 2.5rem; font-weight: 300; color: var(--text-main); }
+.cal-unit { font-size: 0.9rem; color: var(--text-muted); font-weight: 300; }
+
+/* ECG Chart */
+.ecg-card { flex-grow: 1; display: flex; flex-direction: column; min-height: 300px; }
+.ecg-header { display: flex; justify-content: space-between; align-items: center; }
+.recording-time { font-family: var(--font-text);
+    font-size: 1rem;
+    font-weight: 300; color: var(--text-muted); }
+.chart-container { position: relative; height: 100%; width: 100%; flex-grow: 1; margin-top: 20px; }
+
+/* History Table */
+.history-table-container { overflow-x: auto; }
+.history-table-container table { width: 100%; min-width: 500px; }
+
+/* =========================================================
+   2. TABLET STYLES
+   ========================================================= */
+@media (min-width: 768px) {
+    .header {
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 25px 30px;
+
+        position: relative;
+    }
+
+    .logo {
+        width: 100%;
+    }
+    
+    .logo h1 {
+        justify-content: start;
+    }
+
+    .controls { flex-direction: row; width: auto; gap: 15px; }
+    .btn { width: auto; }
+
+    .status-indicator {
+        margin: unset;
+
+        position: absolute;
+        content: '';
+        top: 25px;
+        right: 30px;
+
+        height: 28px;
+
+        display: flex;
+        justify-content: right;
+        align-items: center;
+    }
+    
+    .action-zone { flex-direction: row; }
+    .rep-card, .posture-card { flex: 1; }
+    
+    .hr-metrics-grid { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    
+    .rep-value { font-size: 5rem; }
+    .bpm-value { font-size: 3.5rem; }
+}
+
+/* =========================================================
+   3. LAPTOP / DESKTOP STYLES
+   ========================================================= */
+@media (min-width: 1024px) {
+    .dashboard-container { padding: 30px 40px; }
+    
+    .grid-layout { grid-template-columns: 320px 1fr; gap: 30px; }
+    .action-zone { flex-direction: column; gap: 30px; }
+    .hr-metrics-grid { gap: 30px; }
+    
+    .rep-value { font-size: 6.5rem; }
+    .bpm-value { font-size: 4rem; }
+    
+    .glass-panel { padding: 30px; }
+    .posture-timer-container { width: 120px; height: 120px; }
+    #postureText { font-size: 1.8rem; }
+    .ecg-card { min-height: 400px; }
+}
+
+/* =========================================================
+   4. LANDSCAPE MOBILE EXCEPTION
+   ========================================================= */
+@media (max-height: 500px) and (orientation: landscape) {
+    .header { padding: 10px 15px; margin-bottom: 15px; }
+    .logo h1 { font-size: 1.2rem; }
+    
+    .grid-layout { grid-template-columns: 1fr; gap: 15px; }
+    .action-zone { flex-direction: row; gap: 15px; }
+    .hr-metrics-grid { grid-template-columns: repeat(3, 1fr); gap: 15px; }
+    
+    .rep-value { font-size: 6rem; }
+    .bpm-value { font-size: 3.5rem; }
+    .posture-timer-container { width: 80px; height: 80px; }
+    #postureText { font-size: 1.2rem; }
+    
+    .glass-panel { padding: 15px; }
+    .ecg-card { min-height: 250px; }
+}

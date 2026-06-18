@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sport Tracker Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- HEADER -->
+        <header class="header">
+            <div class="logo">
+                <h1>SPORT<span>TRACKER</span></h1>
+            </div>
+            <div class="controls">
+                <button id="btnConnect" class="btn btn-primary">Connect BLE</button>
+                <button id="btnSimulate" class="btn btn-secondary">Simulasi</button>
+                <button id="btnCalibrate" class="btn btn-secondary">Kalibrasi</button>
+                <button id="btnEndSession" class="btn btn-alert" style="display: none;">Akhiri Sesi</button>
+            </div>
+            <div class="status-indicator">
+                <span id="connectionStatus" class="status-dot disconnected"></span>
+                <span id="connectionText">Terputus</span>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT GRID -->
+        <main class="grid-layout">
+            
+            <!-- ACTIONABLE DATA ZONE (Left) -->
+            <section class="action-zone">
+                <!-- Repetition Counter -->
+                <div class="card rep-card glass-panel">
+                    <h2 class="card-title">JUMLAH REPETISI</h2>
+                    <div class="rep-value-container">
+                        <span id="repCount" class="rep-value">0</span>
+                    </div>
+                    <div class="pace-info">
+                        <span id="paceText">Pace: 0.0s / rep</span>
+                    </div>
+                </div>
+
+                <!-- Posture Status -->
+                <div class="card posture-card glass-panel" id="postureCard">
+                    <h2 class="card-title">STATUS POSTUR</h2>
+                    <div class="posture-display">
+                        <div class="posture-timer-container">
+                            <svg class="progress-ring" height="120" width="120">
+                                <circle class="progress-ring__bg" stroke-width="8" fill="transparent" r="50" cx="60" cy="60" />
+                                <circle class="progress-ring__circle" stroke-width="8" fill="transparent" r="50" cx="60" cy="60" />
+                            </svg>
+                            <div id="postureIcon" class="icon-good">
+                                <!-- Temporary simple icon or text inside ring -->
+                                <span style="font-size: 2rem; font-family: var(--font-number);">🏋️</span>
+                            </div>
+                        </div>
+                        <h3 id="postureText">IDEAL</h3>
+                    </div>
+                    <div class="posture-details">
+                        <p>Pitch: <span id="pitchVal">0.0</span>&deg;</p>
+                        <p>Score: <span id="postureScore">100</span>%</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ANALYTICAL DATA ZONE (Right) -->
+            <section class="analysis-zone">
+                
+                <!-- Heart Rate Metrics -->
+                <div class="hr-metrics-grid">
+                    <div class="card bpm-card glass-panel">
+                        <h2 class="card-title">BPM SAAT INI</h2>
+                        <div class="bpm-value-container">
+                            <span id="bpmValue" class="bpm-value">0</span>
+                            <span class="bpm-unit">bpm</span>
+                        </div>
+                    </div>
+                    
+                    <div class="card zone-card glass-panel">
+                        <h2 class="card-title">ZONA INTENSITAS</h2>
+                        <div id="hrZoneDisplay" class="zone-display">Warm-up</div>
+                    </div>
+
+                    <div class="card cal-card glass-panel">
+                        <h2 class="card-title">KALORI TERBAKAR</h2>
+                        <div class="cal-value-container">
+                            <span id="calValue" class="cal-value">0.0</span>
+                            <span class="cal-unit">kcal</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ECG Chart -->
+                <div class="card ecg-card glass-panel">
+                    <div class="ecg-header">
+                        <h2 class="card-title">GRAFIK DENYUT JANTUNG (EKG)</h2>
+                        <span class="recording-time" id="sessionTime">00:00:00</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="ecgChart"></canvas>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+
+        <!-- HISTORY SECTION -->
+        <section class="history-zone" style="margin-top: 30px;">
+            <div class="card history-card glass-panel">
+                <div class="history-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2 class="card-title" style="margin-bottom: 0;">RIWAYAT LATIHAN</h2>
+                    <button id="btnFetchHistory" class="btn btn-secondary" style="font-size: 0.8rem; padding: 5px 10px;">Refresh Data</button>
+                </div>
+                <div class="history-table-container" style="margin-top: 15px; overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; font-family: var(--font-text);">
+                        <thead>
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">
+                                <th style="padding: 10px;">Waktu Selesai</th>
+                                <th style="padding: 10px;">Total Reps</th>
+                                <th style="padding: 10px;">Skor Postur</th>
+                                <th style="padding: 10px;">Rata-rata BPM</th>
+                                <th style="padding: 10px;">Kalori (kcal)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody" style="font-size: 1rem;">
+                            <tr><td colspan="5" style="padding: 10px; text-align: center; color: var(--text-muted);">Belum ada riwayat.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Core App Logic -->
+    <script src="app.js"></script>
+</body>
+</html>
