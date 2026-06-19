@@ -21,7 +21,10 @@ const db = new sqlite3.Database(dbPath, (err) => {
         // Create table if it doesn't exist
         db.run(`CREATE TABLE IF NOT EXISTS sessions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            total_reps INTEGER,
+            pushup INTEGER,
+            squat INTEGER,
+            jump_rope INTEGER,
+            situp INTEGER,
             posture_score INTEGER,
             avg_bpm INTEGER,
             calories REAL,
@@ -39,15 +42,15 @@ const db = new sqlite3.Database(dbPath, (err) => {
 // 1. Save Session Data
 // It is best practice to use a REST API (POST) for one-time data submission rather than WebSockets
 app.post('/api/sessions', (req, res) => {
-    const { total_reps, posture_score, avg_bpm, calories } = req.body;
+    const { pushup, squat, jump_rope, situp, posture_score, avg_bpm, calories } = req.body;
 
     // Validation
-    if (total_reps === undefined || posture_score === undefined || avg_bpm === undefined || calories === undefined) {
+    if (pushup === undefined || squat === undefined || jump_rope === undefined || situp === undefined || posture_score === undefined || avg_bpm === undefined || calories === undefined) {
         return res.status(400).json({ error: 'Missing required session data fields.' });
     }
 
-    const query = `INSERT INTO sessions (total_reps, posture_score, avg_bpm, calories) VALUES (?, ?, ?, ?)`;
-    db.run(query, [total_reps, posture_score, avg_bpm, calories], function(err) {
+    const query = `INSERT INTO sessions (pushup, squat, jump_rope, situp, posture_score, avg_bpm, calories) VALUES (?, ?, ?, ?, ?, ?, ?)`;
+    db.run(query, [pushup, squat, jump_rope, situp, posture_score, avg_bpm, calories], function(err) {
         if (err) {
             console.error('Error saving session:', err.message);
             return res.status(500).json({ error: 'Failed to save session data.' });
@@ -77,3 +80,4 @@ app.get('/api/sessions', (req, res) => {
 app.listen(PORT, () => {
     console.log(`Backend server is running on http://localhost:${PORT}`);
 });
+// Restart trigger
