@@ -13,6 +13,56 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- BLE MODAL -->
+    <div id="bleModal" class="modal-overlay" style="display: none;">
+        <div class="modal-content glass-panel">
+            <h2 class="card-title">KONEKSI BLUETOOTH</h2>
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label for="bleName" style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 5px; display: block;">Nama Perangkat Bluetooth</label>
+                <input type="text" id="bleName" class="form-input" value="SportTracker" style="width: 100%;">
+            </div>
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label for="bleServiceUUID" style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 5px; display: block;">Service UUID (Opsional)</label>
+                <input type="text" id="bleServiceUUID" class="form-input" placeholder="4fafc201-..." style="width: 100%;">
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button id="btnCancelBLE" class="btn btn-secondary" style="width: auto;">Batal</button>
+                <button id="btnSubmitBLE" class="btn btn-primary" style="width: auto;">Hubungkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SIMULATION MODAL -->
+    <div id="simModal" class="modal-overlay" style="display: none;">
+        <div class="modal-content glass-panel">
+            <h2 class="card-title">PENGATURAN SIMULASI</h2>
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label for="simBpm" style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 5px; display: block;">Target BPM (Jantung)</label>
+                <input type="number" id="simBpm" class="form-input" value="75" min="40" max="200" style="width: 100%;">
+            </div>
+            <div class="form-group" style="margin-bottom: 15px;">
+                <label for="simPace" style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 5px; display: block;">Kecepatan Gerakan (Pace)</label>
+                <select id="simPace" class="form-input" style="width: 100%; cursor: pointer;">
+                    <option value="1">Lambat</option>
+                    <option value="2" selected>Normal</option>
+                    <option value="3">Cepat</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label for="simPosture" style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 5px; display: block;">Kualitas Postur</label>
+                <select id="simPosture" class="form-input" style="width: 100%; cursor: pointer;">
+                    <option value="ideal">Selalu Ideal</option>
+                    <option value="random" selected>Kadang Buruk</option>
+                    <option value="bad">Selalu Buruk</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button id="btnCancelSim" class="btn btn-secondary" style="width: auto;">Batal</button>
+                <button id="btnSubmitSim" class="btn btn-primary" style="width: auto;">Mulai Simulasi</button>
+            </div>
+        </div>
+    </div>
+
     <div class="dashboard-container">
         <!-- HEADER -->
         <header class="header">
@@ -31,6 +81,27 @@
             </div>
         </header>
 
+        <!-- USER PROFILE ZONE -->
+        <section class="profile-zone">
+            <div class="card profile-card glass-panel">
+                <div class="form-group">
+                    <label for="inputAge" class="card-title">UMUR</label>
+                    <input type="number" id="inputAge" class="form-input" value="25" min="10" max="100">
+                </div>
+                <div class="form-group">
+                    <label for="inputWeight" class="card-title">BERAT (KG)</label>
+                    <input type="number" id="inputWeight" class="form-input" value="70" min="20" max="200">
+                </div>
+                <div class="form-group">
+                    <label for="inputGender" class="card-title">GENDER</label>
+                    <select id="inputGender" class="form-input">
+                        <option value="1">Laki-laki</option>
+                        <option value="0">Perempuan</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
         <!-- MAIN CONTENT GRID -->
         <main class="grid-layout">
             
@@ -38,12 +109,31 @@
             <section class="action-zone">
                 <!-- Repetition Counter -->
                 <div class="card rep-card glass-panel">
-                    <h2 class="card-title">JUMLAH REPETISI</h2>
-                    <div class="rep-value-container">
-                        <span id="repCount" class="rep-value">0</span>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                        <h2 class="card-title" style="margin-bottom: 0;">JUMLAH REPETISI</h2>
                     </div>
-                    <div class="pace-info">
-                        <span id="paceText">Pace: 0.0s / rep</span>
+                    
+                    <div class="exercise-grid">
+                        <div class="exercise-box active" id="box-pushup" data-type="pushup">
+                            <span class="ex-name">Push-up</span>
+                            <span class="ex-count" id="count-pushup">0</span>
+                        </div>
+                        <div class="exercise-box" id="box-squat" data-type="squat">
+                            <span class="ex-name">Squat</span>
+                            <span class="ex-count" id="count-squat">0</span>
+                        </div>
+                        <div class="exercise-box" id="box-jump" data-type="jump">
+                            <span class="ex-name">Lompat Tali</span>
+                            <span class="ex-count" id="count-jump">0</span>
+                        </div>
+                        <div class="exercise-box" id="box-situp" data-type="situp">
+                            <span class="ex-name">Sit-up</span>
+                            <span class="ex-count" id="count-situp">0</span>
+                        </div>
+                    </div>
+
+                    <div class="pace-info" style="margin-top: 15px;">
+                        <span id="paceText">Pace Aktif: 0.0s / rep</span>
                     </div>
                 </div>
 
@@ -123,14 +213,17 @@
                         <thead>
                             <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px;">
                                 <th style="padding: 10px;">Waktu Selesai</th>
-                                <th style="padding: 10px;">Total Reps</th>
+                                <th style="padding: 10px; text-align: center; color: var(--gold-primary);">Push-up</th>
+                                <th style="padding: 10px; text-align: center; color: var(--gold-primary);">Squat</th>
+                                <th style="padding: 10px; text-align: center; color: var(--gold-primary);">Lompat</th>
+                                <th style="padding: 10px; text-align: center; color: var(--gold-primary);">Sit-up</th>
                                 <th style="padding: 10px;">Skor Postur</th>
                                 <th style="padding: 10px;">Rata-rata BPM</th>
                                 <th style="padding: 10px;">Kalori (kcal)</th>
                             </tr>
                         </thead>
                         <tbody id="historyTableBody" style="font-size: 1rem;">
-                            <tr><td colspan="5" style="padding: 10px; text-align: center; color: var(--text-muted);">Belum ada riwayat.</td></tr>
+                            <tr><td colspan="8" style="padding: 10px; text-align: center; color: var(--text-muted);">Belum ada riwayat.</td></tr>
                         </tbody>
                     </table>
                 </div>
