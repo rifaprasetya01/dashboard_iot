@@ -5,9 +5,47 @@ const btnCalibrate = document.getElementById('btnCalibrate');
 const connectionStatus = document.getElementById('connectionStatus');
 const connectionText = document.getElementById('connectionText');
 
-const repCountEl = document.getElementById('repCount');
+// BLE Modal Elements
+const bleModal = document.getElementById('bleModal');
+const btnCancelBLE = document.getElementById('btnCancelBLE');
+const btnSubmitBLE = document.getElementById('btnSubmitBLE');
+const inputBleName = document.getElementById('bleName');
+const inputBleUUID = document.getElementById('bleServiceUUID');
+
+// Sim Modal Elements
+const simModal = document.getElementById('simModal');
+const btnCancelSim = document.getElementById('btnCancelSim');
+const btnSubmitSim = document.getElementById('btnSubmitSim');
+const inputSimBpm = document.getElementById('simBpm');
+const inputSimPace = document.getElementById('simPace');
+const inputSimPosture = document.getElementById('simPosture');
+
+// Repetition Elements
 const paceTextEl = document.getElementById('paceText');
 
+const countElements = {
+    pushup: document.getElementById('count-pushup'),
+    squat: document.getElementById('count-squat'),
+    jump: document.getElementById('count-jump'),
+    situp: document.getElementById('count-situp')
+};
+const boxElements = {
+    pushup: document.getElementById('box-pushup'),
+    squat: document.getElementById('box-squat'),
+    jump: document.getElementById('box-jump'),
+    situp: document.getElementById('box-situp')
+};
+
+let activeExercise = 'pushup';
+
+Object.keys(boxElements).forEach(key => {
+    boxElements[key].addEventListener('click', () => {
+        // remove active class from all
+        Object.values(boxElements).forEach(el => el.classList.remove('active'));
+        activeExercise = key;
+        boxElements[activeExercise].classList.add('active');
+    });
+});
 const postureCard = document.getElementById('postureCard');
 const postureText = document.getElementById('postureText');
 const pitchValEl = document.getElementById('pitchVal');
@@ -78,11 +116,28 @@ btnCalibrate.addEventListener('click', () => {
     btnCalibrate.style.opacity = "0.7";
 });
 
+// User Profile Elements
+const inputAge = document.getElementById('inputAge');
+const inputWeight = document.getElementById('inputWeight');
+const inputGender = document.getElementById('inputGender');
+
 // User Profile (for Calorie calculation - Keytel's Formula approximation)
-const userAge = 25;
-const userWeight = 70; // kg
-const userGender = 1; // 1 for male, 0 for female
-const hrMax = 220 - userAge;
+let userAge = parseInt(inputAge.value) || 25;
+let userWeight = parseInt(inputWeight.value) || 70; // kg
+let userGender = parseInt(inputGender.value) || 1; // 1 for male, 0 for female
+let hrMax = 220 - userAge;
+
+// Listen for profile changes
+function updateProfile() {
+    userAge = parseInt(inputAge.value) || 25;
+    userWeight = parseInt(inputWeight.value) || 70;
+    userGender = parseInt(inputGender.value) || 1;
+    hrMax = 220 - userAge;
+}
+
+inputAge.addEventListener('input', updateProfile);
+inputWeight.addEventListener('input', updateProfile);
+inputGender.addEventListener('change', updateProfile);
 
 // --- ALGORITHMS & SIGNAL PROCESSING ---
 
@@ -149,7 +204,7 @@ function processECG(rawValue) {
     // Peak Detection
     if (smoothed > thresholdBPM && !isPeak) {
         isPeak = true;
-        if (lastPeakTime > 0) {
+        if (lastPeakTime > 0 && !simInterval) { // Bypass filter during simulation so it instantly updates
             const rrInterval = now - lastPeakTime;
             if (rrInterval > 300 && rrInterval < 2000) { // Filter unrealistic intervals (30-200 BPM)
                 let instantBpm = Math.round(60000 / rrInterval);
@@ -189,7 +244,7 @@ function updateHRUI() {
 
     // Calculate Calories (Keytel's Formula approximation for per-second tick)
     // Calories (kcal/min) = (-55.0969 + (0.6309 x HR) + (0.1988 x Weight) + (0.2017 x Age)) / 4.184
-    if(currentBpm > 80) {
+    if(currentBpm > 60) {
         const kcalPerMin = (-55.0969 + (0.6309 * currentBpm) + (0.1988 * userWeight) + (0.2017 * userAge)) / 4.184;
         caloriesBurned += Math.max(0, kcalPerMin / 60); // add per second portion
         calValueEl.innerText = caloriesBurned.toFixed(1);
@@ -238,6 +293,7 @@ class RepCounter {
 }
 // Assuming 1g = 16384 (GY-85). Thresholding vertical acceleration with time constraints
 const repCounter = new RepCounter(18000, 14000, 200, 800); 
+let counts = { pushup: 0, squat: 0, jump: 0, situp: 0 };
 
 // 4. Posture Detection
 let badPostureFrames = 0;
@@ -264,11 +320,14 @@ function processIMU(ax, ay, az) {
 
     // 1. Check Reps (using dominant axis, e.g. AX for a pushup or squat depending on sensor mount)
     if (repCounter.process(ax)) {
-        repCountEl.innerText = repCounter.reps;
+        counts[activeExercise]++;
+        countElements[activeExercise].innerText = counts[activeExercise];
+        
         // Update pace
-        if (totalSessionSeconds > 0) {
-            const pace = totalSessionSeconds / repCounter.reps;
-            paceTextEl.innerText = `Pace: ${pace.toFixed(1)}s / rep`;
+        const totalReps = Object.values(counts).reduce((a, b) => a + b, 0);
+        if (totalSessionSeconds > 0 && totalReps > 0) {
+            const pace = totalSessionSeconds / totalReps;
+            paceTextEl.innerText = `Pace Aktif: ${pace.toFixed(1)}s / rep`;
         }
     }
 
@@ -335,9 +394,15 @@ function startSession() {
 // --- MOCK DATA GENERATOR (SIMULATION) ---
 let simInterval = null;
 let simTime = 0;
+let simEcgTimer = 0;
+
+let simBpmTarget = 75;
+let simPaceMultiplier = 2;
+let simPostureState = 'random';
 
 btnSimulate.addEventListener('click', () => {
     if (simInterval) {
+        // Stop Simulation
         clearInterval(simInterval);
         simInterval = null;
         btnSimulate.innerText = "Simulasi";
@@ -345,35 +410,64 @@ btnSimulate.addEventListener('click', () => {
         connectionText.innerText = "Terputus (Sim Off)";
         return;
     }
+    
+    // Open Modal
+    simModal.style.display = 'flex';
+});
+
+btnCancelSim.addEventListener('click', () => {
+    simModal.style.display = 'none';
+});
+
+btnSubmitSim.addEventListener('click', () => {
+    simBpmTarget = parseInt(inputSimBpm.value) || 75;
+    simPaceMultiplier = parseFloat(inputSimPace.value) || 2;
+    simPostureState = inputSimPosture.value;
+
+    simModal.style.display = 'none';
 
     btnSimulate.innerText = "Stop Simulasi";
     connectionStatus.className = 'status-dot connected';
     connectionText.innerText = "Mode Simulasi Aktif";
     startSession();
 
+    const ecgTargetInterval = 60 / simBpmTarget;
+
     // Simulate incoming data at ~20Hz
     simInterval = setInterval(() => {
         simTime += 0.05; // 50ms steps
 
         // 1. Simulate ADC_RAW (ECG)
-        // Base line 2000, noise +/- 50. Add R-Peak (high value) every ~0.8s (75 BPM)
+        simEcgTimer += 0.05;
         let ecgVal = 2000 + (Math.random() * 100 - 50);
-        if (simTime % 0.8 < 0.05) {
+        if (simEcgTimer >= ecgTargetInterval) {
             ecgVal += 1000; // QRS peak
+            simEcgTimer = 0; // Reset timer
+            
+            // Bypass filter lambat, langsung paksa update BPM di simulasi
+            currentBpm = simBpmTarget;
+            bpmSum += currentBpm;
+            bpmCount++;
+            updateHRUI();
         }
         processECG(ecgVal);
 
         // 2. Simulate IMU
-        // Simulating a squat: AX goes from 1g (16384) to 1.3g (20000) and down to 0.7g (11000)
-        let ax = 16384 + Math.sin(simTime * 2) * 5000;
+        let ax = 16384 + Math.sin(simTime * simPaceMultiplier) * 5000;
         
-        // Simulating bad posture every 20 seconds for 6 seconds
         let ay = 0; // Ideal pitch = 0
-        if (simTime % 25 > 15 && simTime % 25 < 21) {
-            ay = 10000; // Simulate leaning forward -> creates high pitch
-        } else {
-            ay = Math.random() * 1000; // Normal noise
+        if (simPostureState === 'bad') {
+            ay = 20000;
+        } else if (simPostureState === 'random') {
+            if (simTime % 25 > 15 && simTime % 25 < 21) {
+                ay = 20000;
+            } else {
+                ay = Math.random() * 1000;
+            }
+        } else { // ideal
+            ay = Math.random() * 1000;
         }
+        
         let az = 16384; 
 
         processIMU(ax, ay, az);
@@ -387,20 +481,40 @@ const SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
 const CHARACTERISTIC_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
 let bleDevice = null;
 
-btnConnect.addEventListener('click', async () => {
+btnConnect.addEventListener('click', () => {
+    bleModal.style.display = 'flex';
+});
+
+btnCancelBLE.addEventListener('click', () => {
+    bleModal.style.display = 'none';
+});
+
+btnSubmitBLE.addEventListener('click', async () => {
+    const namePrefix = inputBleName.value.trim() || 'SportTracker';
+    const customUUID = inputBleUUID.value.trim();
+    const serviceUUIDToUse = customUUID ? customUUID : SERVICE_UUID;
+
+    bleModal.style.display = 'none';
+
     try {
-        console.log('Requesting Bluetooth Device...');
+        console.log(`Requesting Bluetooth Device with name: ${namePrefix}...`);
+        
+        // Timeout logic for requestDevice is handled by browser UI mostly, but we can set UI states
+        connectionText.innerText = "Mencari Perangkat...";
+        btnConnect.innerText = "Mencari...";
+
         bleDevice = await navigator.bluetooth.requestDevice({
-            filters: [{ namePrefix: 'SportTracker' }], // Change depending on ESP32 name
-            optionalServices: [SERVICE_UUID]
+            filters: [{ namePrefix: namePrefix }],
+            optionalServices: [serviceUUIDToUse]
         });
 
         console.log('Connecting to GATT Server...');
+        connectionText.innerText = "Menghubungkan GATT...";
         bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
         const server = await bleDevice.gatt.connect();
 
         console.log('Getting Service...');
-        const service = await server.getPrimaryService(SERVICE_UUID);
+        const service = await server.getPrimaryService(serviceUUIDToUse);
 
         console.log('Getting Characteristic...');
         const characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
@@ -416,7 +530,10 @@ btnConnect.addEventListener('click', async () => {
 
     } catch(error) {
         console.error('BLE Connection Failed!', error);
-        alert('Koneksi BLE gagal. Pastikan Bluetooth aktif dan perangkat ESP32 tersedia.');
+        alert('Koneksi BLE gagal atau dibatalkan. Pastikan Bluetooth aktif dan perangkat tersedia.');
+        connectionStatus.className = 'status-dot disconnected';
+        connectionText.innerText = "Terputus";
+        btnConnect.innerText = "Connect BLE";
     }
 });
 
@@ -503,7 +620,6 @@ btnEndSession.addEventListener('click', async () => {
     if(simInterval) { clearInterval(simInterval); simInterval = null; }
     
     // Calculate final metrics
-    const finalReps = repCounter.reps;
     const finalPostureScore = Math.round(Math.max(0, 100 - ((totalPostureFrames > 0 ? (badPostureFrames / totalPostureFrames) : 0) * 100)));
     const finalAvgBpm = bpmCount > 0 ? Math.round(bpmSum / bpmCount) : 0;
     const finalCalories = parseFloat(caloriesBurned.toFixed(1));
@@ -514,7 +630,10 @@ btnEndSession.addEventListener('click', async () => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                total_reps: finalReps,
+                pushup: counts.pushup,
+                squat: counts.squat,
+                jump_rope: counts.jump,
+                situp: counts.situp,
                 posture_score: finalPostureScore,
                 avg_bpm: finalAvgBpm,
                 calories: finalCalories
@@ -548,7 +667,7 @@ async function fetchHistory() {
         
         historyTableBody.innerHTML = '';
         if(data.length === 0) {
-            historyTableBody.innerHTML = '<tr><td colspan="5" style="padding: 10px; text-align: center; color: var(--text-muted);">Belum ada riwayat.</td></tr>';
+            historyTableBody.innerHTML = '<tr><td colspan="8" style="padding: 10px; text-align: center; color: var(--text-muted);">Belum ada riwayat.</td></tr>';
             return;
         }
 
@@ -557,7 +676,10 @@ async function fetchHistory() {
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td style="padding: 10px;">${dateStr}</td>
-                <td style="padding: 10px; color: #FFFFFF; font-weight: 600;">${row.total_reps}</td>
+                <td style="padding: 10px; text-align: center; color: #FFFFFF; font-weight: 600;">${row.pushup}</td>
+                <td style="padding: 10px; text-align: center; color: #FFFFFF; font-weight: 600;">${row.squat}</td>
+                <td style="padding: 10px; text-align: center; color: #FFFFFF; font-weight: 600;">${row.jump_rope}</td>
+                <td style="padding: 10px; text-align: center; color: #FFFFFF; font-weight: 600;">${row.situp}</td>
                 <td style="padding: 10px; color: ${row.posture_score >= 80 ? '#A0A0A0' : '#D4AF37'};">${row.posture_score}%</td>
                 <td style="padding: 10px; color: #FFFFFF;">${row.avg_bpm}</td>
                 <td style="padding: 10px; color: #D4AF37;">${row.calories}</td>
@@ -582,7 +704,13 @@ function resetSession() {
     totalSessionSeconds = 0; sessionTimeEl.innerText = "00:00:00";
     bpmSum = 0; bpmCount = 0; currentBpm = 0; updateHRUI();
     caloriesBurned = 0; calValueEl.innerText = "0.0";
-    repCounter.reps = 0; repCounter.state = 0; repCountEl.innerText = "0"; paceTextEl.innerText = "Pace: 0.0s / rep";
+    
+    // reset reps
+    repCounter.reps = 0; repCounter.state = 0; 
+    counts = { pushup: 0, squat: 0, jump: 0, situp: 0 };
+    Object.keys(countElements).forEach(k => countElements[k].innerText = "0");
+    paceTextEl.innerText = "Pace Aktif: 0.0s / rep";
+
     totalPostureFrames = 0; badPostureFrames = 0; goodPostureFrames = 0; postureScoreEl.innerText = "100";
     postureCard.classList.remove('warning'); postureText.innerText = "IDEAL"; pitchValEl.innerText = "0.0";
     if(progressCircle) progressCircle.style.strokeDashoffset = circleCircumference;
